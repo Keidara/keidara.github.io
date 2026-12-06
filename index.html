@@ -131,7 +131,7 @@
   document.querySelectorAll("a.tool[data-cache]").forEach(function(a){ a.hidden = !debug; });
   document.querySelectorAll("details").forEach(function(d){
     var n = d.querySelectorAll("a.tool:not([hidden])").length;
-    d.querySelector("summary small").textContent = n + (n > 1 ? " outils" : " outil");
+    d.querySelector("summary small").textContent = n + (n > 1 ? " simulations" : " simulation");
   });
 })();
 </script>
