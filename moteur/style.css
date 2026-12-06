@@ -56,3 +56,14 @@ canvas[data-simulation].pixel{image-rendering:pixelated}
 @keyframes pulse{50%{opacity:.45}}
 @media(prefers-reduced-motion:reduce){.chargement{animation:none}}
 [hidden]{display:none!important}
+
+/* Navigation vers la simulation précédente / suivante */
+.nav-sim{display:flex;gap:1rem;margin:2.5rem 0 1rem}
+.nav-sim a{display:flex;flex-direction:column;gap:.15rem;flex:0 1 24rem;padding:.7rem 1rem;text-decoration:none;color:var(--fg);
+           border:1px solid var(--line);border-left:4px solid var(--c,var(--acc));border-radius:6px}
+.nav-sim a:hover{border-color:var(--c,var(--acc))}
+.nav-sim a:hover span{color:var(--c,var(--acc))}
+.nav-sim small{color:var(--mut);font-size:.8rem}
+.nav-sim span{font-weight:650}
+.nav-sim .suiv{margin-left:auto;text-align:right;border-left:1px solid var(--line);border-right:4px solid var(--c,var(--acc))}
+@media(max-width:760px){.nav-sim{flex-direction:column}.nav-sim .suiv{margin-left:0}}
