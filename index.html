@@ -5,13 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulations interactives</title>
 <style>
-  :root{--bg:#f6f7f9;--fg:#15181d;--mut:#5b6472;--line:#d9dde3;--acc:#2563eb;color-scheme:light dark}
-  @media(prefers-color-scheme:dark){:root{--bg:#101318;--fg:#e8eaee;--mut:#9aa3b0;--line:#2a303a;--acc:#7aa2ff}}
+  :root{--bg:#f6f7f9;--fg:#15181d;--mut:#5b6472;--line:#d9dde3;--acc:#2563eb;--onacc:#fff;color-scheme:light dark}
+  @media(prefers-color-scheme:dark){:root{--bg:#101318;--fg:#e8eaee;--mut:#9aa3b0;--line:#2a303a;--acc:#7aa2ff;--onacc:#101318}}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
-  main{max-width:64rem;margin:0 auto;padding:3rem 1.25rem}
+  main{max-width:72rem;margin:0 auto;padding:3rem 1.25rem}
   h1{font-size:2.4rem;line-height:1.15;margin:0 0 .5rem;letter-spacing:-.02em;border-left:6px solid var(--acc);padding-left:.8rem}
-  .intro{color:var(--mut);margin:0 0 1.5rem}
+  .intro{color:var(--mut);margin:0 0 1.2rem}
+
+  /* barre d'outils : recherche, thèmes, replier / déplier */
+  .barre{position:sticky;top:0;z-index:5;background:var(--bg);padding:.7rem 0 .8rem;margin-bottom:.5rem;border-bottom:1px solid var(--line)}
+  .recherche{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+  .recherche input[type=search]{flex:1 1 16rem;padding:.55rem .8rem;font:inherit;background:var(--bg);color:var(--fg);
+        border:1px solid var(--line);border-radius:999px}
+  .recherche input[type=search]:focus-visible,.chip:focus-visible,.lien:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+  .lien{font:inherit;font-size:.9rem;background:none;border:none;color:var(--acc);cursor:pointer;padding:.3rem .5rem}
+  .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}
+  .chip{font:inherit;font-size:.85rem;padding:.2rem .75rem;border-radius:999px;cursor:pointer;
+        border:1px solid color-mix(in srgb,var(--c,var(--acc)) 55%,var(--line));background:transparent;color:var(--fg)}
+  .chip[aria-pressed=true]{background:var(--c,var(--acc));border-color:var(--c,var(--acc));color:#fff}
+  .vide{color:var(--mut);padding:2rem 0;text-align:center}
+
   /* chaque section a sa couleur, définie par --c sur la balise <details> */
   details{margin:1rem 0;border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));border-radius:8px;
           background:color-mix(in srgb,var(--c) 7%,transparent)}
@@ -21,32 +35,42 @@
   details[open] summary::before{transform:rotate(90deg)}
   summary small{margin-left:auto;color:var(--mut);font-weight:400;font-size:.85rem}
   summary:focus-visible,a.tool:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-  .grid{display:flex;flex-direction:column;gap:.6rem;padding:0 1rem 1rem 2.2rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(18rem,1fr));gap:.7rem;padding:0 1rem 1rem}
   a.tool{display:block;padding:.8rem 1rem;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--c);
          border-radius:6px;text-decoration:none;color:inherit}
   a.tool:hover{border-color:var(--c)}
   a.tool:hover strong{color:var(--c)}
-  strong{display:block;font-size:1.05rem}
-  span.d{color:var(--mut);font-size:.9rem;line-height:1.4;display:block;margin-top:.2rem}
-  [hidden]{display:none!important}
+  strong{display:block;font-size:1.02rem;line-height:1.3}
+  span.d{color:var(--mut);font-size:.88rem;line-height:1.4;display:block;margin-top:.25rem}
+  [hidden],.ecarte{display:none!important}
   .badge{font-style:normal;font-weight:400;font-size:.75rem;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:0 .5rem;margin-left:.5rem}
+  @media(prefers-reduced-motion:reduce){summary::before{transition:none}}
 </style>
 </head>
 <body>
 <main>
   <h1>Simulations interactives</h1>
-  <p class="intro">Des simulations interactives de physique, qui fonctionnent directement dans le navigateur.</p>
+  <p class="intro">Des simulations interactives de physique, de probabilités et de modélisation, qui fonctionnent directement dans le navigateur. <span id="total"></span></p>
 
-  <details open style="--c:#30a46c"><summary>Probabilités <small>3 outils</small></summary><div class="grid">
+  <div class="barre">
+    <div class="recherche">
+      <input id="q" type="search" placeholder="Rechercher une simulation (ex. : onde, aimant, hasard…)" aria-label="Rechercher une simulation">
+      <button class="lien" type="button" id="plier">Tout replier</button>
+      <button class="lien" type="button" id="deplier">Tout déplier</button>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filtrer par thème"></div>
+  </div>
+
+  <details open id="proba" data-nom="Probabilités" style="--c:#30a46c"><summary>Probabilités <small></small></summary><div class="grid">
     <a class="tool" href="./outils/des/des.html"><strong>Lancers de dés</strong>
       <span class="d">Somme de n dés : fréquences observées contre probabilités théoriques.</span></a>
     <a class="tool" href="./outils/monty_hall/monty_hall.html"><strong>Problème de Monty Hall</strong>
-      <span class="d">Garder ou changer de porte : le jeu, puis la simulation qui confirme 1/n contre 1 - 1/n.</span></a>
+      <span class="d">Garder ou changer de porte : le jeu, puis la simulation qui confirme 1/n contre 1 − 1/n.</span></a>
     <a class="tool" href="./outils/marche_aleatoire/marche_aleatoire.html"><strong>Marche aléatoire</strong>
       <span class="d">Trajectoires sur une ligne ou dans un plan : loi normale, loi de Rayleigh et diffusion.</span></a>
   </div></details>
 
-  <details open style="--c:#e5702a"><summary>Thermodynamique et physique statistique <small>4 outils</small></summary><div class="grid">
+  <details open id="thermo" data-nom="Thermodynamique" style="--c:#e5702a"><summary>Thermodynamique et physique statistique <small></small></summary><div class="grid">
     <a class="tool" href="./outils/corps_noir/corps_noir.html"><strong>Rayonnement du corps noir</strong>
       <span class="d">Loi de Planck, loi de Wien et couleur d’un corps selon sa température.</span></a>
     <a class="tool" href="./outils/chaleur/chaleur.html"><strong>Équation de la chaleur 2D</strong>
@@ -57,7 +81,21 @@
       <span class="d">Collisions élastiques dans une boîte : loi de Maxwell, détente, mélange et équilibre thermique.</span></a>
   </div></details>
 
-  <details open style="--c:#8e4ec6"><summary>Optique <small>3 outils</small></summary><div class="grid">
+  <details open id="meca" data-nom="Mécanique" style="--c:#ca8a04"><summary>Mécanique <small></small></summary><div class="grid">
+    <a class="tool" href="./outils/oscillateur/oscillateur.html"><strong>Oscillateur amorti et forcé</strong>
+      <span class="d">Régimes d’amortissement, portrait de phase et résonance d’une masse au bout d’un ressort.</span></a>
+    <a class="tool" href="./outils/kepler/kepler.html"><strong>Orbites de Kepler</strong>
+      <span class="d">Ellipse, aires égales, énergie et troisième loi, pour une orbite choisie ou réglée à la main.</span></a>
+    <a class="tool" href="./outils/collisions/collisions.html"><strong>Collisions de particules en 1D/2D</strong>
+      <span class="d">Choc de deux disques : conservation de la quantité de mouvement, coefficient de restitution.</span></a>
+  </div></details>
+
+  <details open id="em" data-nom="Électromagnétisme" style="--c:#84a812"><summary>Électromagnétisme <small></small></summary><div class="grid">
+    <a class="tool" href="./outils/particule_chargee/particule_chargee.html"><strong>Particule dans un champ électrique/magnétique</strong>
+      <span class="d">Cercles, hélices et cycloïdes : mouvement d’une charge sous la force de Lorentz.</span></a>
+  </div></details>
+
+  <details open id="optique" data-nom="Optique" style="--c:#8e4ec6"><summary>Optique <small></small></summary><div class="grid">
     <a class="tool" href="./outils/diffraction/diffraction.html"><strong>Diffraction et fentes d’Young</strong>
       <span class="d">Une ou deux fentes : schéma du montage, figure d’intensité et couleur sur l’écran.</span></a>
     <a class="tool" href="./outils/refraction/refraction.html"><strong>Lois de la réfraction et principe de Huygens-Fresnel</strong>
@@ -67,10 +105,10 @@
     <a class="tool" href="./outils/stratifie/stratifie.html"><strong>Couches minces et miroirs de Bragg</strong>
       <span class="d">Antireflet, bulle de savon, miroir diélectrique : interférences dans un empilement de couches.</span></a>
     <a class="tool" data-cache hidden href="./outils/polarisation/polarisation.html"><strong>Polarisation et formules de Fresnel <em class="badge">en préparation</em></strong>
-    <span class="d">Réflexion selon la polarisation, angle de Brewster, lunettes polarisantes.</span></a>
+      <span class="d">Réflexion selon la polarisation, angle de Brewster, lunettes polarisantes.</span></a>
   </div></details>
 
-  <details open style="--c:#0f9fb0"><summary>Ondes et signal <small>4 outils</small></summary><div class="grid">
+  <details open id="ondes" data-nom="Ondes et signal" style="--c:#0f9fb0"><summary>Ondes et signal <small></small></summary><div class="grid">
     <a class="tool" href="./outils/ondes/ondes.html"><strong>Ondes progressive et stationnaire</strong>
       <span class="d">Animation, nœuds, ventres et superposition de deux ondes.</span></a>
     <a class="tool" href="./outils/fourier/fourier.html"><strong>Séries de Fourier et analyse d’images</strong>
@@ -83,7 +121,7 @@
       <span class="d">Version d’essai : sections repliables, somme d’ondes de même amplitude.</span></a>
   </div></details>
 
-  <details open style="--c:#3e63dd"><summary>Physique quantique <small>5 outils</small></summary><div class="grid">
+  <details open id="quantique" data-nom="Physique quantique" style="--c:#3e63dd"><summary>Physique quantique <small></small></summary><div class="grid">
     <a class="tool" href="./outils/schrodinger/schrodinger.html"><strong>Équation de Schrödinger 2D</strong>
       <span class="d">Paquet d’onde d’un électron face à une ou deux fentes : l’interférence émerge impact par impact.</span></a>
     <a class="tool" href="./outils/tunnel/tunnel.html"><strong>Effet tunnel</strong>
@@ -96,43 +134,72 @@
       <span class="d">États propres, principe de correspondance et état cohérent.</span></a>
   </div></details>
 
-  <details open style="--c:#e5484d"><summary>Physique nucléaire <small>1 outil</small></summary><div class="grid">
+  <details open id="nucleaire" data-nom="Physique nucléaire" style="--c:#e5484d"><summary>Physique nucléaire <small></small></summary><div class="grid">
     <a class="tool" href="./outils/desintegration/desintegration.html"><strong>Chaînes de désintégration</strong>
       <span class="d">Populations exactes et simulation noyau par noyau, équilibres séculaire et transitoire.</span></a>
   </div></details>
 
-  <details open style="--c:#d6409f"><summary>Relativité <small>1 outil</small></summary><div class="grid">
+  <details open id="relativite" data-nom="Relativité" style="--c:#d6409f"><summary>Relativité <small></small></summary><div class="grid">
     <a class="tool" href="./outils/relativite/relativite.html"><strong>Relativité restreinte</strong>
       <span class="d">Horloge à photons, dilatation du temps, énergie et composition des vitesses.</span></a>
   </div></details>
 
-  <details open style="--c:#ca8a04"><summary>Mécanique <small>4 outils</small></summary><div class="grid">
-    <a class="tool" href="./outils/oscillateur/oscillateur.html"><strong>Oscillateur amorti et forcé</strong>
-      <span class="d">Régimes d’amortissement, portrait de phase et résonance d’une masse au bout d’un ressort.</span></a>
-    <a class="tool" href="./outils/kepler/kepler.html"><strong>Orbites de Kepler</strong>
-      <span class="d">Ellipse, aires égales, énergie et troisième loi, pour une orbite choisie ou réglée à la main.</span></a>
-    <a class="tool" href="./outils/collisions/collisions.html"><strong>Collisions de particules en 1D/2D</strong>
-      <span class="d">...</span></a>
-    <a class="tool" href="./outils/particule_chargee/particule_chargee.html"><strong>Particule dans un champ électrique/magnétique</strong>
-      <span class="d">...</span></a>
-  </div></details>
-
-  <details open style="--c:#16a34a"><summary>Épidémiologie <small>1 outil</small></summary><div class="grid">
+  <details open id="epidemio" data-nom="Épidémiologie" style="--c:#16a34a"><summary>Épidémiologie <small></small></summary><div class="grid">
     <a class="tool" href="./outils/epidemie/epidemie.html"><strong>Propagation d’une épidémie</strong>
       <span class="d">Modèle SIR/SEIR, immunité collective et rôle du hasard.</span></a>
   </div></details>
 
-  <!-- Pour ajouter un outil : copie un bloc <a class="tool"> dans la bonne section. Lien : ./outils/NOM/NOM.html -->
+  <p class="vide" id="vide" hidden>Aucune simulation ne correspond à cette recherche.</p>
+
+  <!-- Pour ajouter un outil : copie un bloc <a class="tool"> dans la bonne section (grille). Lien : ./outils/NOM/NOM.html -->
 </main>
 <script>
 (function(){
   var debug = new URLSearchParams(location.search).has("debug");
   try { debug = debug || localStorage.getItem("debug") === "1"; } catch (e) {}
-  document.querySelectorAll("a.tool[data-cache]").forEach(function(a){ a.hidden = !debug; });
-  document.querySelectorAll("details").forEach(function(d){
-    var n = d.querySelectorAll("a.tool:not([hidden])").length;
-    d.querySelector("summary small").textContent = n + (n > 1 ? " simulations" : " simulation");
-  });
+  var sections = [].slice.call(document.querySelectorAll("details"));
+  var outils = [].slice.call(document.querySelectorAll("a.tool"));
+  outils.forEach(function(a){ if (a.hasAttribute("data-cache")) a.hidden = !debug; });
+
+  var champ = document.getElementById("q"), chips = document.getElementById("chips"), theme = "";
+  var norm = function(s){ return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); };
+  var index = new Map(outils.map(function(a){ return [a, norm(a.textContent)]; }));
+
+  function pastille(texte, id, couleur){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = texte; b.dataset.id = id;
+    if (couleur) b.style.setProperty("--c", couleur);
+    b.setAttribute("aria-pressed", id === theme ? "true" : "false");
+    b.onclick = function(){
+      theme = (theme === id) ? "" : id;
+      [].forEach.call(chips.children, function(c){ c.setAttribute("aria-pressed", c.dataset.id === theme && theme !== "" ? "true" : "false"); });
+      maj();
+    };
+    chips.append(b);
+  }
+  sections.forEach(function(d){ pastille(d.dataset.nom, d.id, d.style.getPropertyValue("--c")); });
+
+  function maj(){
+    var q = norm(champ.value.trim()), total = 0;
+    sections.forEach(function(d){
+      var n = 0, dansTheme = !theme || d.id === theme;
+      d.querySelectorAll("a.tool").forEach(function(a){
+        var ok = !a.hidden && dansTheme && (!q || index.get(a).indexOf(q) !== -1);
+        a.classList.toggle("ecarte", !ok);
+        if (ok) n++;
+      });
+      d.classList.toggle("ecarte", n === 0);
+      d.querySelector("summary small").textContent = n + (n > 1 ? " simulations" : " simulation");
+      if (q && n) d.open = true;
+      total += n;
+    });
+    document.getElementById("vide").hidden = total !== 0;
+    document.getElementById("total").textContent = !q && !theme ? total + " simulations." : "";
+  }
+  champ.addEventListener("input", maj);
+  document.getElementById("plier").onclick = function(){ sections.forEach(function(d){ d.open = false; }); };
+  document.getElementById("deplier").onclick = function(){ sections.forEach(function(d){ d.open = true; }); };
+  maj();
 })();
 </script>
 </body>
