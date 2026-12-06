@@ -371,13 +371,43 @@ function chargerScript(src) {
   } catch (e) { console.error(e); }
 })();
 
-// ---- couleur de la page : celle de la section de l'index où figure l'outil
+// ---- couleur de la page et liens précédent / suivant, lus dans l'index (l'ordre de l'index fait foi)
 (async () => {
   try {
-    const rep = await fetch(new URL("../index.html", MOTEUR), { cache: "no-cache" });
+    const url = new URL("../index.html", MOTEUR);
+    const rep = await fetch(url, { cache: "no-cache" });
     const index = new DOMParser().parseFromString(await rep.text(), "text/html");
-    const lien = index.querySelector(`a.tool[href$="/${outil}/${outil}.html"]`);
-    const c = lien?.closest("details")?.style.getPropertyValue("--c");
+    const couleur = a => a?.closest("details")?.style.getPropertyValue("--c");
+    const tous = [...index.querySelectorAll("a.tool")];
+    const lien = tous.find(a => a.getAttribute("href").endsWith(`/${outil}/${outil}.html`));
+    const c = couleur(lien);
     if (c) document.documentElement.style.setProperty("--c", c);
+
+    const liens = tous.filter(a => debug || !a.hasAttribute("data-cache"));
+    const i = liens.indexOf(lien);
+    if (i < 0) return;                                      // page absente de l'index : pas de navigation
+    const carte = (a, classe, indication) => {
+      const l = document.createElement("a");
+      l.className = classe;
+      l.href = new URL(a.getAttribute("href"), url).href;
+      const cc = couleur(a);
+      if (cc) l.style.setProperty("--c", cc);
+      const petit = document.createElement("small");
+      petit.textContent = indication;
+      const nom = a.querySelector("strong").cloneNode(true);
+      nom.querySelectorAll(".badge").forEach(b => b.remove());
+      const titre = document.createElement("span");
+      titre.textContent = nom.textContent.trim();
+      l.append(petit, titre);
+      return l;
+    };
+    const nav = document.createElement("nav");
+    nav.className = "nav-sim";
+    nav.setAttribute("aria-label", "Autres simulations");
+    if (i > 0) nav.append(carte(liens[i - 1], "prec", "← Simulation précédente"));
+    if (i < liens.length - 1) nav.append(carte(liens[i + 1], "suiv", "Simulation suivante →"));
+    if (!nav.children.length) return;
+    const ancre = document.querySelector("[data-etat]");
+    if (ancre) ancre.before(nav); else document.querySelector("main").append(nav);
   } catch (e) { console.error(e); }
 })();
