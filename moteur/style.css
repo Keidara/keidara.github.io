@@ -67,3 +67,4 @@ canvas[data-simulation].pixel{image-rendering:pixelated}
 .nav-sim span{font-weight:650}
 .nav-sim .suiv{margin-left:auto;text-align:right;border-left:1px solid var(--line);border-right:4px solid var(--c,var(--acc))}
 @media(max-width:760px){.nav-sim{flex-direction:column}.nav-sim .suiv{margin-left:0}}
+.nav-sim.haut{margin:.8rem 0 1.2rem}
