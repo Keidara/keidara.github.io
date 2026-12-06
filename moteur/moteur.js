@@ -373,6 +373,8 @@ function chargerScript(src) {
 
 // ---- couleur de la page et liens précédent / suivant, lus dans l'index (l'ordre de l'index fait foi)
 (async () => {
+  const retour = document.querySelector('main > a[href$="index.html"]');
+  if (retour) retour.textContent = "← Toutes les simulations";
   try {
     const url = new URL("../index.html", MOTEUR);
     const rep = await fetch(url, { cache: "no-cache" });
@@ -401,13 +403,20 @@ function chargerScript(src) {
       l.append(petit, titre);
       return l;
     };
-    const nav = document.createElement("nav");
-    nav.className = "nav-sim";
-    nav.setAttribute("aria-label", "Autres simulations");
-    if (i > 0) nav.append(carte(liens[i - 1], "prec", "← Simulation précédente"));
-    if (i < liens.length - 1) nav.append(carte(liens[i + 1], "suiv", "Simulation suivante →"));
-    if (!nav.children.length) return;
+    const fabrique = () => {
+      const nav = document.createElement("nav");
+      nav.className = "nav-sim";
+      nav.setAttribute("aria-label", "Autres simulations");
+      if (i > 0) nav.append(carte(liens[i - 1], "prec", "← Simulation précédente"));
+      if (i < liens.length - 1) nav.append(carte(liens[i + 1], "suiv", "Simulation suivante →"));
+      return nav;
+    };
+    const bas = fabrique();
+    if (!bas.children.length) return;
+    const haut = fabrique();
+    haut.classList.add("haut");
+    if (retour) retour.after(haut); else document.querySelector("main").prepend(haut);
     const ancre = document.querySelector("[data-etat]");
-    if (ancre) ancre.before(nav); else document.querySelector("main").append(nav);
+    if (ancre) ancre.before(bas); else document.querySelector("main").append(bas);
   } catch (e) { console.error(e); }
 })();
