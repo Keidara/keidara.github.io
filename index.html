@@ -9,7 +9,7 @@
   @media(prefers-color-scheme:dark){:root{--bg:#101318;--fg:#e8eaee;--mut:#9aa3b0;--line:#2a303a;--acc:#7aa2ff;--onacc:#101318}}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
-  main{max-width:72rem;margin:0 auto;padding:3rem 1.25rem}
+  main{max-width:96rem;margin:0 auto;padding:3rem 1.25rem}
   h1{font-size:2.4rem;line-height:1.15;margin:0 0 .5rem;letter-spacing:-.02em;border-left:6px solid var(--acc);padding-left:.8rem}
   .intro{color:var(--mut);margin:0 0 1.2rem}
 
@@ -35,13 +35,15 @@
   /* chaque section a sa couleur, définie par --c sur la balise <details> */
   details{margin:1rem 0;border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));border-radius:8px;
           background:color-mix(in srgb,var(--c) 7%,transparent)}
+  .sections{columns:24rem;column-gap:1rem}
+  .sections details{break-inside:avoid;margin:0 0 1rem}
   summary{display:flex;align-items:center;gap:.6rem;padding:.8rem 1rem;cursor:pointer;font-size:1.15rem;font-weight:650;list-style:none}
   summary::-webkit-details-marker{display:none}
   summary::before{content:"▸";color:var(--c);transition:transform .15s}
   details[open] summary::before{transform:rotate(90deg)}
   summary small{margin-left:auto;color:var(--mut);font-weight:400;font-size:.85rem}
   summary:focus-visible,a.tool:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(18rem,1fr));gap:.7rem;padding:0 1rem 1rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.7rem;padding:0 1rem 1rem}
   a.tool{display:block;padding:.8rem 1rem;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--c);
          border-radius:6px;text-decoration:none;color:inherit}
   a.tool:hover{border-color:var(--c)}
@@ -67,6 +69,7 @@
   </div>
     <div class="chips" id="chips" role="group" aria-label="Filtrer par thème"></div>
 
+<div class="sections">
   <details open id="proba" data-nom="Probabilités" style="--c:#30a46c"><summary>Probabilités <small></small></summary><div class="grid">
     <a class="tool" href="./outils/des/des.html"><strong>Lancers de dés</strong>
       <span class="d">Somme de n dés : fréquences observées contre probabilités théoriques.</span></a>
@@ -152,7 +155,7 @@
     <a class="tool" href="./outils/epidemie/epidemie.html"><strong>Propagation d’une épidémie</strong>
       <span class="d">Modèle SIR/SEIR, immunité collective et rôle du hasard.</span></a>
   </div></details>
-
+</div>
   <p class="vide" id="vide" hidden>Aucune simulation ne correspond à cette recherche.</p>
 
   <!-- Pour ajouter un outil : copie un bloc <a class="tool"> dans la bonne section (grille). Lien : ./outils/NOM/NOM.html -->
