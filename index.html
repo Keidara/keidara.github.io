@@ -171,7 +171,7 @@
 
   function pastille(texte, id, couleur){
     var b = document.createElement("button");
-    b.type = "button"; b.className = "chip"; b.textContent = texte; b.dataset.id = id;
+    b.type = "button"; b.className = "chip"; b.innerHTML = "<span></span><small></small>"; b.firstChild.textContent = texte; b.dataset.id = id;
     if (couleur) b.style.setProperty("--c", couleur);
     b.setAttribute("aria-pressed", id === theme ? "true" : "false");
     b.onclick = function(){
@@ -186,14 +186,19 @@
   function maj(){
     var q = norm(champ.value.trim()), total = 0;
     sections.forEach(function(d){
-      var n = 0, dansTheme = !theme || d.id === theme;
+      var n = 0, nq = 0, dansTheme = !theme || d.id === theme;
       d.querySelectorAll("a.tool").forEach(function(a){
-        var ok = !a.hidden && dansTheme && (!q || index.get(a).indexOf(q) !== -1);
+        var ok0 = !a.hidden && (!q || index.get(a).indexOf(q) !== -1);
+        if (ok0) nq++;
+        var ok = ok0 && dansTheme;
         a.classList.toggle("ecarte", !ok);
         if (ok) n++;
       });
       d.classList.toggle("ecarte", n === 0);
       d.querySelector("summary small").textContent = n + (n > 1 ? " simulations" : " simulation");
+      var t = chips.querySelector('[data-id="' + d.id + '"]');
+      t.querySelector("small").textContent = nq + (nq > 1 ? " simulations" : " simulation");
+      if (nq === 0) t.setAttribute("data-vide", ""); else t.removeAttribute("data-vide");
       if (q && n) d.open = true;
       total += n;
     });
