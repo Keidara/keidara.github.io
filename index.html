@@ -26,36 +26,40 @@
   .chip[aria-pressed=true]{background:var(--c,var(--acc));border-color:var(--c,var(--acc));color:#fff}
   .vide{color:var(--mut);padding:2rem 0;text-align:center}
 
-  /* chaque section a sa couleur, définie par --c sur la balise <details> */
-  details{margin:1rem 0;border:1px solid color-mix(in srgb,var(--c) 35%,var(--line));border-radius:8px;
-          background:color-mix(in srgb,var(--c) 7%,transparent)}
-  summary{display:flex;align-items:center;gap:.6rem;padding:.8rem 1rem;cursor:pointer;font-size:1.15rem;font-weight:650;list-style:none}
+  /* sections : sans cadre, aérées ; la couleur --c est définie sur chaque <details> */
+  details{margin:3rem 0;border:none;background:none}
+  summary{display:flex;align-items:center;gap:.6rem;padding:0 0 .7rem;border-bottom:3px solid var(--c);cursor:pointer;font-size:1.6rem;font-weight:650;list-style:none}
   summary::-webkit-details-marker{display:none}
   summary::before{content:"▸";color:var(--c);transition:transform .15s}
   details[open] summary::before{transform:rotate(90deg)}
-  summary small{margin-left:auto;color:var(--mut);font-weight:400;font-size:.85rem}
+  summary small{margin-left:auto;color:var(--mut);font-weight:400;font-size:.9rem}
   summary:focus-visible,a.tool:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(18rem,1fr));gap:.7rem;padding:0 1rem 1rem}
-  a.tool{display:block;padding:.8rem 1rem;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--c);
-         border-radius:6px;text-decoration:none;color:inherit}
-  a.tool:hover{border-color:var(--c)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:1.3rem;padding:1.4rem 0 0}
+  a.tool{display:block;padding:1.1rem 1.3rem;background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--c);
+         border-radius:10px;text-decoration:none;color:inherit;transition:transform .15s,box-shadow .15s}
+  a.tool:hover{border-color:var(--c);transform:translateY(-3px);box-shadow:0 8px 20px color-mix(in srgb,var(--c) 22%,transparent)}
   a.tool:hover strong{color:var(--c)}
-  strong{display:block;font-size:1.02rem;line-height:1.3}
-  span.d{color:var(--mut);font-size:.88rem;line-height:1.4;display:block;margin-top:.25rem}
+  strong{display:block;font-size:1.1rem;line-height:1.3}
+  span.d{color:var(--mut);font-size:.88rem;line-height:1.4;display:block;margin-top:.4rem}
   [hidden],.ecarte{display:none!important}
   .badge{font-style:normal;font-weight:400;font-size:.75rem;color:var(--c);border:1px solid var(--c);border-radius:999px;padding:0 .5rem;margin-left:.5rem}
-  @media(prefers-reduced-motion:reduce){summary::before{transition:none}}
-  /* Présentation d'essai (activée par ?debug) : sans cadres, aérée */
-  body.essai details{border:none;background:none;border-radius:0;margin:3rem 0}
-  body.essai summary{font-size:1.6rem;padding:0 0 .7rem;border-bottom:3px solid var(--c)}
-  body.essai summary small{font-size:.9rem}
-  body.essai .grid{padding:1.4rem 0 0;gap:1.3rem;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr))}
-  body.essai a.tool{padding:1.1rem 1.3rem;border-radius:10px;border-left-width:5px;
-        transition:transform .15s,box-shadow .15s}
-  body.essai a.tool:hover{transform:translateY(-3px);box-shadow:0 8px 20px color-mix(in srgb,var(--c) 22%,transparent)}
-  body.essai strong{font-size:1.1rem}
-  body.essai span.d{margin-top:.4rem}
-  @media(prefers-reduced-motion:reduce){body.essai a.tool{transition:none}}
+  @media(prefers-reduced-motion:reduce){summary::before,a.tool{transition:none}a.tool:hover{transform:none}}
+
+  /* carte mentale (mode ?debug) */
+  #carte .haut{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:.5rem}
+  svg.mm{width:100%;height:auto;display:block}
+  .mm text{fill:var(--fg);font:13px system-ui,-apple-system,"Segoe UI",sans-serif}
+  .mm .lien-mm line{stroke:var(--c);stroke-width:1.5;opacity:.55}
+  .mm .centre circle{fill:var(--acc);}
+  .mm .centre text{fill:var(--onacc);font-size:15px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+  .mm .th{cursor:pointer}
+  .mm .th rect{fill:color-mix(in srgb,var(--c) 18%,var(--bg));stroke:var(--c);stroke-width:2}
+  .mm .th:hover rect,.mm .th:focus-visible rect{fill:color-mix(in srgb,var(--c) 35%,var(--bg))}
+  .mm .th text{font-size:14px;font-weight:650;text-anchor:middle;dominant-baseline:central}
+  .mm .feuille circle{fill:var(--c)}
+  .mm .feuille:hover text{fill:var(--c);text-decoration:underline}
+  .mm .feuille{cursor:pointer}
+  .mm .replie{display:none}
 </style>
 </head>
 <body>
@@ -63,16 +67,26 @@
   <h1>Simulations interactives</h1>
   <p class="intro">Des simulations interactives de physique, de probabilités et de modélisation, qui fonctionnent directement dans le navigateur. <span id="total"></span></p>
 
+  <div id="carte" hidden>
+    <div class="haut">
+      <button class="lien" type="button" id="mm-deplier">Tout déployer</button>
+      <button class="lien" type="button" id="mm-plier">Tout replier</button>
+      <button class="lien" type="button" id="vers-liste">Afficher la liste</button>
+    </div>
+    <div id="mm-zone"></div>
+  </div>
+
+  <div id="liste">
   <div class="barre">
     <div class="recherche">
       <input id="q" type="search" placeholder="Rechercher une simulation (ex. : onde, aimant, hasard…)" aria-label="Rechercher une simulation">
       <button class="lien" type="button" id="plier">Tout replier</button>
       <button class="lien" type="button" id="deplier">Tout déplier</button>
+      <button class="lien" type="button" id="vers-carte" hidden>Afficher la carte mentale</button>
     </div>
     <div class="chips" id="chips" role="group" aria-label="Filtrer par thème"></div>
   </div>
 
-<div class="sections">
   <details open id="proba" data-nom="Probabilités" style="--c:#30a46c"><summary>Probabilités <small></small></summary><div class="grid">
     <a class="tool" href="./outils/des/des.html"><strong>Lancers de dés</strong>
       <span class="d">Somme de n dés : fréquences observées contre probabilités théoriques.</span></a>
@@ -103,7 +117,6 @@
     <a class="tool" href="./outils/particule_chargee/particule_chargee.html"><strong>Particule dans un champ électrique/magnétique</strong>
       <span class="d">Cercles, hélices et cycloïdes : mouvement d’une charge sous la force de Lorentz.</span></a>
   </div></details>
-
 
   <details open id="optique" data-nom="Optique" style="--c:#8e4ec6"><summary>Optique <small></small></summary><div class="grid">
     <a class="tool" href="./outils/diffraction/diffraction.html"><strong>Diffraction et fentes d’Young</strong>
@@ -158,8 +171,9 @@
     <a class="tool" href="./outils/epidemie/epidemie.html"><strong>Propagation d’une épidémie</strong>
       <span class="d">Modèle SIR/SEIR, immunité collective et rôle du hasard.</span></a>
   </div></details>
-</div>
+
   <p class="vide" id="vide" hidden>Aucune simulation ne correspond à cette recherche.</p>
+  </div>
 
   <!-- Pour ajouter un outil : copie un bloc <a class="tool"> dans la bonne section (grille). Lien : ./outils/NOM/NOM.html -->
 </main>
@@ -167,7 +181,6 @@
 (function(){
   var debug = new URLSearchParams(location.search).has("debug");
   try { debug = debug || localStorage.getItem("debug") === "1"; } catch (e) {}
-  if (debug) document.body.classList.add("essai");
   var sections = [].slice.call(document.querySelectorAll("details"));
   var outils = [].slice.call(document.querySelectorAll("a.tool"));
   outils.forEach(function(a){ if (a.hasAttribute("data-cache")) a.hidden = !debug; });
@@ -193,11 +206,9 @@
   function maj(){
     var q = norm(champ.value.trim()), total = 0;
     sections.forEach(function(d){
-      var n = 0, nq = 0, dansTheme = !theme || d.id === theme;
+      var n = 0, dansTheme = !theme || d.id === theme;
       d.querySelectorAll("a.tool").forEach(function(a){
-        var ok0 = !a.hidden && (!q || index.get(a).indexOf(q) !== -1);
-        if (ok0) nq++;
-        var ok = ok0 && dansTheme;
+        var ok = !a.hidden && dansTheme && (!q || index.get(a).indexOf(q) !== -1);
         a.classList.toggle("ecarte", !ok);
         if (ok) n++;
       });
@@ -213,6 +224,78 @@
   document.getElementById("plier").onclick = function(){ sections.forEach(function(d){ d.open = false; }); };
   document.getElementById("deplier").onclick = function(){ sections.forEach(function(d){ d.open = true; }); };
   maj();
+
+  /* ---- carte mentale (mode debug) ---- */
+  if (!debug) return;
+  var carte = document.getElementById("carte"), liste = document.getElementById("liste");
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent){
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function court(s, n){ return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+
+  var svg = el("svg", { "class": "mm", viewBox: "-620 -470 1240 940", role: "group", "aria-label": "Carte mentale des simulations" });
+  var R1 = 200, R2 = 410, groupes = [];
+  var centre = el("g", { "class": "centre" }, svg);
+  sections.forEach(function(d, i){
+    var ang = -Math.PI / 2 + i * 2 * Math.PI / sections.length;
+    var g = el("g", {}, svg);
+    g.style.setProperty("--c", d.style.getPropertyValue("--c"));
+    var tx = R1 * Math.cos(ang), ty = R1 * Math.sin(ang);
+    var l0 = el("g", { "class": "lien-mm" }, g);
+    el("line", { x1: 0, y1: 0, x2: tx, y2: ty }, l0);
+
+    var feuilles = el("g", {}, g);
+    var liens = [].slice.call(d.querySelectorAll("a.tool"));
+    var pas = 0.135;
+    liens.forEach(function(a, j){
+      var aj = ang + (j - (liens.length - 1) / 2) * pas;
+      var fx = R2 * Math.cos(aj), fy = R2 * Math.sin(aj), droite = Math.cos(aj) >= 0;
+      var nom = a.querySelector("strong").cloneNode(true);
+      [].forEach.call(nom.querySelectorAll(".badge"), function(b){ b.remove(); });
+      var texte = nom.textContent.trim();
+      var lg = el("g", { "class": "lien-mm" }, feuilles);
+      el("line", { x1: tx, y1: ty, x2: fx, y2: fy }, lg);
+      var f = el("a", { "class": "feuille", href: a.getAttribute("href") }, feuilles);
+      var t = el("title", {}, f); t.textContent = texte + " — " + a.querySelector("span.d").textContent;
+      el("circle", { cx: fx, cy: fy, r: 5 }, f);
+      var tt = el("text", { x: fx + (droite ? 11 : -11), y: fy, "text-anchor": droite ? "start" : "end", "dominant-baseline": "central" }, f);
+      tt.textContent = court(texte, 30);
+    });
+
+    var th = el("g", { "class": "th", tabindex: 0, role: "button", "aria-expanded": "false" }, g);
+    var w = d.dataset.nom.length * 8.6 + 26;
+    el("rect", { x: tx - w / 2, y: ty - 18, width: w, height: 36, rx: 10 }, th);
+    var nt = el("text", { x: tx, y: ty }, th); nt.textContent = d.dataset.nom;
+    var basculer = function(ouvert){
+      feuilles.classList.toggle("replie", !ouvert);
+      th.setAttribute("aria-expanded", ouvert ? "true" : "false");
+    };
+    th.addEventListener("click", function(){ basculer(feuilles.classList.contains("replie")); });
+    th.addEventListener("keydown", function(e){ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); basculer(feuilles.classList.contains("replie")); } });
+    basculer(false);
+    groupes.push(basculer);
+  });
+  el("circle", { cx: 0, cy: 0, r: 58 }, centre);
+  var ct = el("text", { x: 0, y: 0 }, centre); ct.textContent = "Simulations";
+  svg.appendChild(centre);   // le centre passe au premier plan
+  document.getElementById("mm-zone").appendChild(svg);
+
+  document.getElementById("mm-deplier").onclick = function(){ groupes.forEach(function(b){ b(true); }); };
+  document.getElementById("mm-plier").onclick = function(){ groupes.forEach(function(b){ b(false); }); };
+
+  var versCarte = document.getElementById("vers-carte");
+  function afficher(carteVisible){
+    carte.hidden = !carteVisible;
+    liste.hidden = carteVisible;
+  }
+  document.getElementById("vers-liste").onclick = function(){ afficher(false); };
+  versCarte.hidden = false;
+  versCarte.onclick = function(){ afficher(true); };
+  afficher(true);
 })();
 </script>
 </body>
