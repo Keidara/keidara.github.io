@@ -20,16 +20,10 @@
         border:1px solid var(--line);border-radius:999px}
   .recherche input[type=search]:focus-visible,.chip:focus-visible,.lien:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
   .lien{font:inherit;font-size:.9rem;background:none;border:none;color:var(--acc);cursor:pointer;padding:.3rem .5rem}
-  .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));gap:.6rem;margin:1rem 0 1.5rem}
-  .chip{display:flex;flex-direction:column;gap:.1rem;text-align:left;font:inherit;font-size:.92rem;font-weight:650;line-height:1.25;
-        padding:.6rem .8rem;border-radius:8px;cursor:pointer;color:var(--fg);
-        border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));border-left:5px solid var(--c);
-        background:color-mix(in srgb,var(--c) 10%,transparent)}
-  .chip small{font-weight:400;color:var(--mut);font-size:.78rem}
-  .chip:hover{background:color-mix(in srgb,var(--c) 20%,transparent)}
-  .chip[data-vide]{opacity:.4}
-  .chip[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}
-  .chip[aria-pressed=true] small{color:#fff}
+  .chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem}
+  .chip{font:inherit;font-size:.85rem;padding:.2rem .75rem;border-radius:999px;cursor:pointer;
+        border:1px solid color-mix(in srgb,var(--c,var(--acc)) 55%,var(--line));background:transparent;color:var(--fg)}
+  .chip[aria-pressed=true]{background:var(--c,var(--acc));border-color:var(--c,var(--acc));color:#fff}
   .vide{color:var(--mut);padding:2rem 0;text-align:center}
 
   /* chaque section a sa couleur, définie par --c sur la balise <details> */
@@ -75,8 +69,8 @@
       <button class="lien" type="button" id="plier">Tout replier</button>
       <button class="lien" type="button" id="deplier">Tout déplier</button>
     </div>
-  </div>
     <div class="chips" id="chips" role="group" aria-label="Filtrer par thème"></div>
+  </div>
 
 <div class="sections">
   <details open id="proba" data-nom="Probabilités" style="--c:#30a46c"><summary>Probabilités <small></small></summary><div class="grid">
@@ -184,7 +178,7 @@
 
   function pastille(texte, id, couleur){
     var b = document.createElement("button");
-    b.type = "button"; b.className = "chip"; b.innerHTML = "<span></span><small></small>"; b.firstChild.textContent = texte; b.dataset.id = id;
+    b.type = "button"; b.className = "chip"; b.textContent = texte; b.dataset.id = id;
     if (couleur) b.style.setProperty("--c", couleur);
     b.setAttribute("aria-pressed", id === theme ? "true" : "false");
     b.onclick = function(){
@@ -209,9 +203,6 @@
       });
       d.classList.toggle("ecarte", n === 0);
       d.querySelector("summary small").textContent = n + (n > 1 ? " simulations" : " simulation");
-      var t = chips.querySelector('[data-id="' + d.id + '"]');
-      t.querySelector("small").textContent = nq + (nq > 1 ? " simulations" : " simulation");
-      if (nq === 0) t.setAttribute("data-vide", ""); else t.removeAttribute("data-vide");
       if (q && n) d.open = true;
       total += n;
     });
