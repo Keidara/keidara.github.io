@@ -3,214 +3,197 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Potentiels électromagnétiques et jauges</title>
+<title>Invariance de jauge</title>
 <link rel="stylesheet" href="../../moteur/style.css">
 <style>
   :root{--c:#8e4ec6}
-  #vue{width:100%;aspect-ratio:4/3;display:block;border:1px solid var(--line);border-radius:4px;touch-action:none;cursor:grab}
-  .panneau{max-height:calc(100vh - 2rem);overflow:auto}
+  .vues{display:grid;grid-template-columns:repeat(auto-fit,minmax(20rem,1fr));gap:1rem}
+  .vues h2{font-size:1.05rem;margin:0}
+  canvas{width:100%;aspect-ratio:1;display:block;border:1px solid var(--line);border-radius:4px;touch-action:none;cursor:grab}
+  .barre{display:flex;flex-wrap:wrap;gap:1rem;align-items:end;margin:1rem 0}
+  .barre label{flex:1 1 14rem}
+  .formules{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:.6rem}
+  input[type=text]{font:inherit;padding:.4rem;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px}
 </style>
 </head>
 <body>
 <main>
   <a href="../../index.html">← Toutes les simulations</a>
-  <h1>Potentiels électromagnétiques et jauges</h1>
-  <p>Les champs se déduisent d’un potentiel scalaire V et d’un potentiel vecteur A. Change de jauge : V et A se transforment, mais E et B restent identiques.</p>
-  <p class="formule">\(\mathbf E=-\nabla V-\partial_t\mathbf A,\quad \mathbf B=\nabla\times\mathbf A,\qquad V'=V-\partial_t\chi,\quad \mathbf A'=\mathbf A+\nabla\chi\)</p>
-  <div class="duo">
-    <div>
-      <canvas id="vue" aria-label="Vue 3D des potentiels et des champs. Glisser pour tourner, flèches du clavier aussi." tabindex="0"></canvas>
-      <div class="stats" id="stats"></div>
-      <p>Glisse pour tourner, utilise la molette pour zoomer. Flèches : <span style="color:#2a9d5c">A</span>, <span style="color:#e08a00">E</span>, <span style="color:#a24bd6">B</span>. Leur longueur est relative au maximum de chaque champ. Sur le plan de coupe, rouge = positif, bleu = négatif.</p>
-      <p>Unités réduites (1/4πε₀ = µ₀/4π = 1). Les variations dans le temps sont traitées dans l’approximation des régimes quasi stationnaires, et les singularités des sources sont adoucies.</p>
-    </div>
-    <div class="panneau" id="panneau"></div>
+  <h1>Invariance de jauge</h1>
+  <p>Des potentiels différents peuvent décrire exactement la même physique. Choisis une situation, puis fais glisser le curseur de jauge : regarde ce qui change à gauche, et ce qui ne change pas à droite.</p>
+  <div class="barre">
+    <label>Situation <select id="cas"></select></label>
+    <label><span class="row"><span>Transformation de jauge : de 0 (départ) à 1 (complète)</span><output id="os">0.00</output></span><input id="s" type="range" min="0" max="1" step="any" value="0"></label>
+    <button id="morph" type="button">▶ Transformer</button>
+    <button id="temps" type="button" class="sec">▶ Faire passer le temps</button>
   </div>
+  <p id="note" class="formule"></p>
+  <div class="vues">
+    <div><h2>Potentiels : dépendent de la jauge</h2><canvas id="g" tabindex="0" aria-label="V en relief et en couleur, A en flèches"></canvas>
+      <p>Relief et couleur : V (rouge positif, bleu négatif). Flèches vertes : A.</p></div>
+    <div><h2>Champs : ce qu’on mesure</h2><canvas id="d" tabindex="0" aria-label="Champs électrique et magnétique"></canvas>
+      <p>Flèches orange : E. Flèches violettes et couleur du sol : B.</p></div>
+  </div>
+  <p class="stats" id="stats"></p>
+  <label class="check"><input type="checkbox" id="chi"> <span>Montrer la fonction χ (filet gris, à gauche)</span></label>
+  <label class="check"><input type="checkbox" id="faux"> <span>Erreur volontaire : transformer A mais oublier V</span></label>
+  <section>
+    <h2>Écris tes propres potentiels</h2>
+    <p>Variables : x, y, z, t, r (distance à l’origine), rho (distance à l’axe z). Fonctions : sin, cos, exp, log, sqrt, abs, min, max, tanh. Puissance : **.</p>
+    <div class="formules">
+      <label>V <input type="text" id="V"></label><label>Aₓ <input type="text" id="Ax"></label>
+      <label>A<sub>y</sub> <input type="text" id="Ay"></label><label>A<sub>z</sub> <input type="text" id="Az"></label>
+      <label>Fonction de jauge χ <input type="text" id="X"></label>
+    </div>
+    <p class="etat" id="err" role="status"></p>
+  </section>
+  <section>
+    <h2>Pourquoi les champs ne changent pas</h2>
+    <p class="formule">\(V'=V-\partial_t\chi,\qquad \mathbf A'=\mathbf A+\nabla\chi\)</p>
+    <p class="formule">\(\mathbf B'=\nabla\times\mathbf A+\nabla\times\nabla\chi=\mathbf B\)</p>
+    <p class="formule">\(\mathbf E'=-\nabla V+\nabla\partial_t\chi-\partial_t\mathbf A-\partial_t\nabla\chi=\mathbf E\)</p>
+    <p>Le rotationnel d’un gradient est nul, et les dérivées en temps et en espace commutent. Unités réduites.</p>
+  </section>
 </main>
 <script>
 (() => {
-const $ = id => document.getElementById(id), P = {}, inputs = {};
-const panneau = $("panneau");
-let sale = true, joue = false, avant = 0;
-
-function ajoute(html, id) {
-  const l = document.createElement("label");
-  l.innerHTML = html; panneau.append(l);
-  const e = inputs[id] = l.querySelector("input,select");
-  const lire = () => {
-    P[id] = e.type === "checkbox" ? e.checked : e.type === "range" ? +e.value : e.value;
-    const o = l.querySelector("output"); if (o) o.textContent = P[id].toFixed(2);
-    sale = true;
-  };
-  e.addEventListener("input", lire); e.maj = lire; lire();
+const $ = id => document.getElementById(id);
+const rs = "sqrt(x*x+y*y+z*z+0.15)", sol = "min(1, 1/(x*x+y*y+1e-9))";
+// nom, V, Ax, Ay, Az, χ, explication
+const CAS = [
+ ["1. Rien du tout… en apparence", "0","0","0","0", "1.5*exp(-(x*x+y*y)/2)*cos(t)", "V et A deviennent non nuls, mais E = 0 et B = 0 : ces potentiels décrivent le vide."],
+ ["2. Champ E uniforme : de V vers A", "-x","0","0","0", "-x*t", "Au départ, E vient de la pente de V. À la fin, V est plat et E vient de la variation de A dans le temps."],
+ ["3. Charge ponctuelle sans V", "1/"+rs,"0","0","0", "t/"+rs, "Le champ de Coulomb peut être porté entièrement par A. Fais passer le temps : A grandit, E reste fixe."],
+ ["4. Dipôle électrique", "1/sqrt((x-0.8)**2+y*y+0.15) - 1/sqrt((x+0.8)**2+y*y+0.15)","0","0","0", "sin(x)*sin(y)*cos(t)", "Une jauge quelconque déforme complètement V sans toucher au champ du dipôle."],
+ ["5. Champ B uniforme : deux A", "0","-y/2","x/2","0", "x*y/2", "De la jauge symétrique (A tourne) à la jauge de Landau (A parallèle à y) : même B."],
+ ["6. Solénoïde (Aharonov-Bohm)", "0","-y*"+sol,"x*"+sol,"0", "1.5*sin(1.5*x)*cos(y)", "Hors du solénoïde (rayon 1), B = 0 mais A ≠ 0. La circulation de A sur le cercle gris reste égale au flux dans toutes les jauges."],
+ ["7. Induction", "0","-y*cos(t)*"+sol,"x*cos(t)*"+sol,"0", "x*y*sin(t)", "Le courant varie : un champ E tourne autour du solénoïde, y compris là où B est nul."],
+ ["8. Onde électromagnétique", "0","0","cos(2*x-2*t)","0", "0.7*sin(2*x-2*t)", "La jauge ajoute à A une composante longitudinale et crée un V. L’onde mesurée reste transverse."]
+];
+const IDS = ["V","Ax","Ay","Az","X"];
+let f = {}, t = 0, s = 0, joue = false, morph = 0, sale = true, az = -.6, el = .75, prise;
+CAS.forEach((c, i) => $("cas").add(new Option(c[0], i)));
+function compiler() {
+  try {
+    const g = {};
+    for (const id of IDS) {
+      g[id] = new Function("x","y","z","t", "const {sin,cos,tan,exp,log,sqrt,abs,min,max,tanh,atan2,PI}=Math, r=sqrt(x*x+y*y+z*z), rho=sqrt(x*x+y*y); return (" + ($(id).value || "0") + ");");
+      g[id](.3,.4,0,0);
+    }
+    f = g; sale = true; $("err").textContent = "";
+  } catch (e) { $("err").textContent = "Formule non reconnue : " + e.message; }
 }
-const curseur = (id, nom, a, b, v, pas) => ajoute(`<span class="row"><span>${nom}</span><output></output></span><input type="range" min="${a}" max="${b}" step="${pas}" value="${v}">`, id);
-const choix = (id, nom, opts, v) => ajoute(`<span>${nom}</span><select>${opts.map(o => `<option${o === v ? " selected" : ""}>${o}</option>`).join("")}</select>`, id);
-const coche = (id, nom, v) => { ajoute(`<input type="checkbox"${v ? " checked" : ""}> <span>${nom}</span>`, id); inputs[id].parentNode.className = "check"; };
-function bouton(nom, action) {
-  const b = document.createElement("button"); b.type = "button"; b.className = "sec"; b.textContent = nom;
-  b.onclick = () => action(b); panneau.append(b);
-}
-const regle = (id, v) => { const e = inputs[id]; if (e.type === "checkbox") e.checked = v; else e.value = v; e.maj(); };
+function choisir() { const c = CAS[$("cas").value]; IDS.forEach((id, i) => $(id).value = c[i+1]); $("note").textContent = c[6]; t = 0; s = 0; morph = 0; $("morph").textContent = "▶ Transformer"; compiler(); }
+$("cas").onchange = choisir;
+IDS.forEach(id => $(id).onchange = () => { $("note").textContent = ""; compiler(); });
+$("s").oninput = () => { s = +$("s").value; morph = 0; $("morph").textContent = "▶ Transformer"; sale = true; };
+$("chi").onchange = $("faux").onchange = () => sale = true;
+$("morph").onclick = () => { morph = morph ? 0 : (s >= 1 ? -1 : 1); $("morph").textContent = morph ? "⏸ Pause" : "▶ Transformer"; };
+$("temps").onclick = () => { joue = !joue; $("temps").textContent = joue ? "⏸ Arrêter le temps" : "▶ Faire passer le temps"; };
 
-choix("charges", "Charges", ["Aucune", "Une charge", "Dipôle"], "Une charge");
-curseur("q", "Charge q", -2, 2, 1, .1);
-choix("courant", "Courant", ["Aucun", "Fil droit", "Boucle", "Solénoïde"], "Solénoïde");
-curseur("I", "Intensité I", -2, 2, 1, .1);
-curseur("E0", "Champ E uniforme (selon x)", -2, 2, 0, .1);
-curseur("B0", "Champ B uniforme (selon z)", -2, 2, 0, .1);
-coche("varie", "B₀ et courant sinusoïdaux (ω = 1,5)", false);
-choix("jauge", "Jauge χ", ["Aucune", "λ·x·y", "λ·x·t", "λ·exp(−r²)", "λ·sin(2x − 2t)"], "Aucune");
-curseur("lam", "Amplitude λ", -3, 3, 1, .05);
-bouton("Jauge de Landau pour B₀", () => { regle("varie", false); regle("jauge", "λ·x·y"); regle("lam", P.B0 / 2); });
-bouton("Faire passer E₀ de V vers A", () => { regle("jauge", "λ·x·t"); regle("lam", -P.E0); });
-curseur("t", "Temps t", 0, 12, 0, "any");
-bouton("▶ Lecture", b => { joue = !joue; b.textContent = joue ? "⏸ Pause" : "▶ Lecture"; });
-choix("plan", "Plan de coupe", ["V", "χ", "|A|", "|E|", "|B|", "Masqué"], "V");
-curseur("z0", "Hauteur du plan z", -2.5, 2.5, 0, .1);
-coche("vA", "Flèches A", true); coche("vE", "Flèches E", false); coche("vB", "Flèches B", false);
-coche("vV", "Nuage de points V", false);
-curseur("n", "Densité des flèches", 4, 10, 7, 1);
-
-// ---- physique
-const boucle = Array.from({length: 48}, (_, k) => {
-  const a = 2 * Math.PI * (k + .5) / 48, ds = 2 * Math.PI * 1.2 / 48;
-  return [1.2 * Math.cos(a), 1.2 * Math.sin(a), -Math.sin(a) * ds, Math.cos(a) * ds];
-});
-function chi(x, y, z, t) {
-  const l = P.lam;
-  switch (P.jauge) {
-    case "λ·x·y": return [l*x*y, l*y, l*x, 0, 0];
-    case "λ·x·t": return [l*x*t, l*t, 0, 0, l*x];
-    case "λ·exp(−r²)": { const c = l * Math.exp(-x*x-y*y-z*z); return [c, -2*x*c, -2*y*c, -2*z*c, 0]; }
-    case "λ·sin(2x − 2t)": { const c = 2 * l * Math.cos(2*x - 2*t); return [l*Math.sin(2*x - 2*t), c, 0, 0, -c]; }
+const h = 1e-4, H = 1e-3, fini = v => Number.isFinite(v) ? v : 0;
+function pot(x, y, z, t, k) {                       // [V, Ax, Ay, Az] dans la jauge k
+  const a = [f.V(x,y,z,t), f.Ax(x,y,z,t), f.Ay(x,y,z,t), f.Az(x,y,z,t)];
+  if (k) {
+    const c = f.X;
+    if (!$("faux").checked) a[0] -= k * (c(x,y,z,t+h) - c(x,y,z,t-h)) / (2*h);
+    a[1] += k * (c(x+h,y,z,t) - c(x-h,y,z,t)) / (2*h);
+    a[2] += k * (c(x,y+h,z,t) - c(x,y-h,z,t)) / (2*h);
+    a[3] += k * (c(x,y,z+h,t) - c(x,y,z-h,t)) / (2*h);
   }
-  return [0, 0, 0, 0, 0];                       // χ, ∂xχ, ∂yχ, ∂zχ, ∂tχ
+  return a.map(fini);
 }
-function pot(x, y, z, t, g) {                    // [V, Ax, Ay, Az]
-  const f = P.varie ? Math.cos(1.5 * t) : 1, I = P.I * f, B = P.B0 * f;
-  let V = -P.E0 * x, Ax = -B*y/2, Ay = B*x/2, Az = 0;
-  const q = (s, h) => s / Math.sqrt(x*x + y*y + (z-h)**2 + .06);
-  if (P.charges === "Une charge") V += q(P.q, 0);
-  if (P.charges === "Dipôle") V += q(P.q, .8) + q(-P.q, -.8);
-  if (P.courant === "Fil droit") Az -= I * Math.log(x*x + y*y + .04);
-  if (P.courant === "Solénoïde") {               // B intérieur = 2I, rayon 0,8
-    const k = I * Math.min(1, .64 / (x*x + y*y || 1e-9)); Ax -= k*y; Ay += k*x;
-  }
-  if (P.courant === "Boucle") for (const [a, b, dx, dy] of boucle) {
-    const inv = I / Math.sqrt((x-a)**2 + (y-b)**2 + z*z + .03); Ax += inv*dx; Ay += inv*dy;
-  }
-  if (g) { const c = chi(x, y, z, t); V -= c[4]; Ax += c[1]; Ay += c[2]; Az += c[3]; }
-  return [V, Ax, Ay, Az];
+function champs(x, y, k) {
+  const d = (i,j,l,m) => { const a = pot(x+i,y+j,l,t+m,k), b = pot(x-i,y-j,-l,t-m,k); return a.map((v,n) => (v-b[n])/(2*H)); };
+  const X = d(H,0,0,0), Y = d(0,H,0,0), Z = d(0,0,H,0), T = d(0,0,0,H);
+  return {E: [-X[0]-T[1], -Y[0]-T[2], -Z[0]-T[3]], B: [Y[3]-Z[2], Z[1]-X[3], X[2]-Y[1]]};
 }
-function champs(x, y, z, t, g) {                 // dérivées centrées des potentiels
-  const h = 1e-4;
-  const d = (i, j, k, s) => { const a = pot(x+i, y+j, z+k, t+s, g), b = pot(x-i, y-j, z-k, t-s, g); return a.map((v, n) => (v - b[n]) / (2*h)); };
-  const X = d(h,0,0,0), Y = d(0,h,0,0), Z = d(0,0,h,0), T = d(0,0,0,h);
-  return {E: [-X[0]-T[1], -Y[0]-T[2], -Z[0]-T[3]], B: [Y[3]-Z[2], Z[1]-X[3], X[2]-Y[1]], div: X[1]+Y[2]+Z[3]};
-}
-
-// ---- construction de la scène (seulement quand un réglage change)
-const haut = a => { const s = a.map(Math.abs).sort((u, v) => u - v); return s[Math.floor(.95 * (s.length - 1))] || 1; };
-const teinte = u => { u = Math.max(-1, Math.min(1, u)); const k = Math.round(215 * Math.abs(u));
-  return u > 0 ? `rgba(230,${225-k},${225-k},.55)` : `rgba(${225-k},${225-k},240,.55)`; };
-let scene = [];
+const N = 32, M = 9, L = 2.5;
+const grille = (n, fn) => Array.from({length: n+1}, (_, i) => Array.from({length: n+1}, (_, j) => fn(-L + 2*L*i/n, -L + 2*L*j/n)));
+const haut = a => { const v = a.map(Math.abs).sort((p,q) => p-q); return Math.max(v[Math.floor(.95*(v.length-1))], .5); };
+const borne = v => Math.max(-1.2, Math.min(1.2, v));
+const teinte = u => { const k = Math.min(1, Math.abs(u)); const base = [205,209,216], but = u > 0 ? [214,64,69] : [52,101,210];
+  return `rgb(${base.map((b,i) => Math.round(b + (but[i]-b)*k))})`; };
+let scenes = [[], []];
 function construire() {
-  const t = P.t; scene = [];
-  const ligne = (pts, col, w = 2) => { for (let i = 1; i < pts.length; i++) scene.push({p: [pts[i-1], pts[i]], col, w}); };
-  if (P.plan !== "Masqué") {
-    const N = 30, h = 5 / N, cases = [];
-    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
-      const x = -2.5 + i*h, y = -2.5 + j*h, c = [x + h/2, y + h/2, P.z0, t];
-      let v;
-      if (P.plan === "V") v = pot(...c, true)[0];
-      else if (P.plan === "χ") v = chi(...c)[0];
-      else if (P.plan === "|A|") v = Math.hypot(...pot(...c, true).slice(1));
-      else v = Math.hypot(...champs(...c, true)[P.plan === "|E|" ? "E" : "B"]);
-      cases.push({p: [[x,y,P.z0], [x+h,y,P.z0], [x+h,y+h,P.z0], [x,y+h,P.z0]], v});
-    }
-    const m = haut(cases.map(c => c.v));
-    cases.forEach(c => scene.push({p: c.p, fond: teinte(c.v / m)}));
-  }
-  const n = P.n, pas = 4.4 / (n - 1), pts = [];
-  let dE = 0, dB = 0, div = 0;
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) {
-    const r = [-2.2 + i*pas, -2.2 + j*pas, -2.2 + k*pas];
-    const a = pot(...r, t, true), F = champs(...r, t, true), R = champs(...r, t, false);
-    dE = Math.max(dE, Math.hypot(...F.E.map((v, m) => v - R.E[m])));
-    dB = Math.max(dB, Math.hypot(...F.B.map((v, m) => v - R.B[m])));
-    div = Math.max(div, Math.abs(F.div));
-    pts.push({r, V: a[0], A: a.slice(1), E: F.E, B: F.B});
-  }
-  [["vA", "A", "#2a9d5c"], ["vE", "E", "#e08a00"], ["vB", "B", "#a24bd6"]].forEach(([on, cle, col]) => {
-    if (!P[on]) return;
-    const m = haut(pts.map(p => Math.hypot(...p[cle])));
-    pts.forEach(p => {
-      const v = p[cle], norme = Math.hypot(...v);
-      if (norme < 1e-3 * m || norme < 1e-6) return;
-      const L = .85 * pas * Math.sqrt(Math.min(1, norme / m)) / norme;
-      scene.push({p: [p.r, p.r.map((c, i) => c + L * v[i])], col, w: 1.6, fleche: true});
-    });
+  const G = [], D = [];
+  const quads = (liste, z, val) => { for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const q = [[i,j],[i+1,j],[i+1,j+1],[i,j+1]];
+    liste.push({p: q.map(([a,b]) => [-L+2*L*a/N, -L+2*L*b/N, z[a][b]]), fond: teinte(q.reduce((u,[a,b]) => u+val[a][b], 0)/4)}); } };
+  const fleches = (liste, pts, col, m) => pts.forEach(({o, v}) => {
+    const n = Math.hypot(...v); if (n < .02) return;
+    const k = .5 * Math.min(1.3, n/m) / n;
+    liste.push({p: [o, o.map((c,i) => c + k*v[i])], col});
   });
-  if (P.vV) { const m = haut(pts.map(p => p.V)); pts.forEach(p => scene.push({p: [p.r], fond: teinte(p.V / m), R: 2 + 6 * Math.min(1, Math.abs(p.V) / m)})); }
-  // sources et axes
-  const gris = "#888", cercle = (R, z) => Array.from({length: 49}, (_, k) => [R*Math.cos(k*Math.PI/24), R*Math.sin(k*Math.PI/24), z]);
-  [["x",0],["y",1],["z",2]].forEach(([nom, i]) => { const b = [0,0,0]; b[i] = 2.9; ligne([[0,0,0], b], gris, 1); scene.push({p: [b], texte: nom}); });
-  if (P.courant === "Fil droit") for (let z = -2.5; z < 2.5; z += .5) ligne([[0,0,z], [0,0,z+.5]], "#c96a1b", 5);
-  if (P.courant === "Boucle") ligne(cercle(1.2, 0), "#c96a1b", 4);
-  if (P.courant === "Solénoïde") for (let z = -2.4; z <= 2.41; z += .6) ligne(cercle(.8, z), "#c96a1b", 1.5);
-  const charges = P.charges === "Une charge" ? [[P.q, 0]] : P.charges === "Dipôle" ? [[P.q, .8], [-P.q, -.8]] : [];
-  charges.forEach(([q, z]) => q && scene.push({p: [[0,0,z]], fond: q > 0 ? "#d33" : "#36c", R: 9, texte: q > 0 ? "+" : "−"}));
-  // circulation de A' sur le cercle de rayon 1,8 (= flux de B)
-  let circ = 0;
-  for (let k = 0; k < 120; k++) { const a = k * Math.PI / 60, x = 1.8*Math.cos(a), y = 1.8*Math.sin(a), A = pot(x, y, P.z0, t, true);
-    circ += (-A[1]*Math.sin(a) + A[2]*Math.cos(a)) * 1.8 * Math.PI / 60; }
-  ligne(cercle(1.8, P.z0), gris, 1);
-  $("stats").textContent = `Effet de la jauge : |ΔE| max = ${dE.toExponential(1)}, |ΔB| max = ${dB.toExponential(1)}. Circulation de A sur le cercle gris = ${circ.toFixed(3)}. |div A| max = ${div.toFixed(2)}.`;
-}
-
-// ---- rendu 3D
-const cv = $("vue"), g = cv.getContext("2d");
-let az = .7, el = .45, zoom = 1, prise = null, aDessiner = true;
-function dessiner() {
-  const d = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
-  cv.width = W*d; cv.height = H*d; g.scale(d, d);
-  const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el), S = Math.min(W, H) / 7 * zoom;
-  const proj = ([x, y, z]) => { const u = x*ca - y*sa, v = x*sa + y*ca, prof = v*ce - z*se, k = 14 / (14 + prof);
-    return [W/2 + S*u*k, H/2 - S*(z*ce + v*se)*k, prof]; };
-  const objets = scene.map(o => { const q = o.p.map(proj); return {o, q, z: q.reduce((s, p) => s + p[2], 0) / q.length}; }).sort((a, b) => b.z - a.z);
-  const encre = getComputedStyle(document.body).color;
-  for (const {o, q} of objets) {
-    const [a, b] = q;
-    g.beginPath();
-    if (q.length === 4) { q.forEach((p, i) => g[i ? "lineTo" : "moveTo"](p[0], p[1])); g.fillStyle = o.fond; g.fill(); }
-    else if (q.length === 2) {
-      g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]);
-      if (o.fleche) { const th = Math.atan2(b[1]-a[1], b[0]-a[0]), L = Math.min(7, .4 * Math.hypot(b[0]-a[0], b[1]-a[1]));
-        for (const s of [-.5, .5]) { g.moveTo(b[0], b[1]); g.lineTo(b[0] - L*Math.cos(th+s), b[1] - L*Math.sin(th+s)); } }
-      g.strokeStyle = o.col; g.lineWidth = o.w; g.stroke();
-    } else {
-      if (o.R) { g.arc(a[0], a[1], o.R, 0, 7); g.fillStyle = o.fond; g.fill(); }
-      if (o.texte) { g.fillStyle = o.R ? "#fff" : encre; g.font = "bold 14px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(o.texte, a[0], a[1]); }
-    }
+  // potentiels : échelle commune aux deux jauges, pour que le changement soit visible
+  const V = grille(N, (x,y) => pot(x,y,0,t,s)[0]);
+  const mV = haut([0,1].flatMap(k => grille(12, (x,y) => pot(x,y,0,t,k)[0]).flat()));
+  const Z = V.map(l => l.map(v => borne(v/mV)));
+  quads(G, Z, Z);
+  const mA = haut([0,1].flatMap(k => grille(M-1, (x,y) => Math.hypot(...pot(x,y,0,t,k).slice(1))).flat()));
+  fleches(G, grille(M-1, (x,y) => ({o: [x, y, borne(pot(x,y,0,t,s)[0]/mV) + .08], v: pot(x,y,0,t,s).slice(1)})).flat(), "#0f8a4a", mA);
+  if ($("chi").checked) {
+    const C = grille(16, (x,y) => fini(f.X(x,y,0,t))), m = haut(C.flat());
+    const P = C.map((l,i) => l.map((v,j) => [-L+2*L*i/16, -L+2*L*j/16, borne(v/m)]));
+    for (let i = 0; i <= 16; i++) for (let j = 0; j < 16; j++) G.push({p: [P[i][j], P[i][j+1]], fil: 1}, {p: [P[j][i], P[j+1][i]], fil: 1});
   }
+  // champs
+  const F = grille(N, (x,y) => champs(x,y,s).B[2]), mF = haut(F.flat());
+  quads(D, F.map(l => l.map(() => 0)), F.map(l => l.map(v => v/mF)));
+  const pts = grille(M-1, (x,y) => ({x, y, a: champs(x,y,s), b: champs(x,y,0)})).flat();
+  const mE = haut(pts.flatMap(p => Math.hypot(...p.b.E))), mB = haut(pts.map(p => Math.hypot(...p.b.B)));
+  fleches(D, pts.map(p => ({o: [p.x, p.y, .06], v: p.a.E})), "#c25e00", mE);
+  fleches(D, pts.map(p => ({o: [p.x, p.y, .06], v: p.a.B})), "#7b2fbf", mB);
+  // cercle de circulation
+  let circ = 0;
+  const rond = z => Array.from({length: 73}, (_, i) => [1.8*Math.cos(i*Math.PI/36), 1.8*Math.sin(i*Math.PI/36), z(i*Math.PI/36)]);
+  for (let i = 0; i < 72; i++) { const a = i*Math.PI/36, A = pot(1.8*Math.cos(a), 1.8*Math.sin(a), 0, t, s);
+    circ += (A[2]*Math.cos(a) - A[1]*Math.sin(a)) * 1.8*Math.PI/36; }
+  [[G, a => borne(pot(1.8*Math.cos(a),1.8*Math.sin(a),0,t,s)[0]/mV) + .05], [D, () => .03]].forEach(([liste, z]) => {
+    const p = rond(z); for (let i = 1; i < p.length; i++) liste.push({p: [p[i-1], p[i]], fil: 2}); });
+  const ecart = c => Math.max(...pts.map(p => Math.hypot(...p.a[c].map((v,i) => v - p.b[c][i]))));
+  const dE = ecart("E"), dB = ecart("B"), ok = dE < .01 && dB < .01;
+  $("stats").textContent = (ok ? "✔ E et B identiques à ceux de départ" : "✘ Les champs ont changé : ce n’est plus une transformation de jauge")
+    + ` (écart maximal : E ${dE.toFixed(3)}, B ${dB.toFixed(3)}). Circulation de A sur le cercle : ${circ.toFixed(2)}.`;
+  scenes = [G, D];
 }
-const tourne = (dx, dy) => { az += dx; el = Math.max(-1.55, Math.min(1.55, el + dy)); aDessiner = true; };
-cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); prise = [e.clientX, e.clientY]; };
-cv.onpointermove = e => { if (!prise) return; tourne((e.clientX - prise[0]) * .008, (e.clientY - prise[1]) * .008); prise = [e.clientX, e.clientY]; };
-cv.onpointerup = cv.onpointercancel = () => prise = null;
-cv.addEventListener("wheel", e => { e.preventDefault(); zoom = Math.max(.5, Math.min(3, zoom * Math.exp(-e.deltaY * .001))); aDessiner = true; }, {passive: false});
-cv.onkeydown = e => { const m = {ArrowLeft: [-.1,0], ArrowRight: [.1,0], ArrowUp: [0,-.1], ArrowDown: [0,.1]}[e.key]; if (m) { e.preventDefault(); tourne(...m); } };
-new ResizeObserver(() => aDessiner = true).observe(cv);
-
+function dessiner(id, scene) {
+  const cv = $(id), g = cv.getContext("2d"), W = cv.clientWidth, d = devicePixelRatio || 1;
+  cv.width = cv.height = W*d; g.scale(d, d);
+  const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
+  const proj = ([x,y,z]) => { const u = x*ca - y*sa, v = x*sa + y*ca, p = v*ce - z*se, k = 16/(16+p);
+    return [W/2 + W/7.4*u*k, W/2 - W/7.4*(z*ce + v*se)*k, p]; };
+  scene.map(o => { const q = o.p.map(proj); return {o, q, z: q.reduce((u,p) => u+p[2], 0)/q.length - (q.length < 3 ? .15 : 0)}; })
+    .sort((a,b) => b.z - a.z).forEach(({o, q}) => {
+      g.beginPath(); q.forEach((p,i) => g[i ? "lineTo" : "moveTo"](p[0], p[1]));
+      if (o.fond) { g.fillStyle = g.strokeStyle = o.fond; g.lineWidth = .7; g.fill(); g.stroke(); return; }
+      if (o.col) { const [a,b] = q, th = Math.atan2(b[1]-a[1], b[0]-a[0]), l = Math.min(8, .45*Math.hypot(b[0]-a[0], b[1]-a[1]));
+        for (const e of [-.5,.5]) { g.moveTo(b[0], b[1]); g.lineTo(b[0]-l*Math.cos(th+e), b[1]-l*Math.sin(th+e)); } }
+      g.strokeStyle = o.col || (o.fil === 2 ? "#222" : "rgba(60,60,60,.55)"); g.lineWidth = o.col ? 2.2 : o.fil === 2 ? 1.5 : .8; g.stroke();
+    });
+}
+let redessine = true;
+for (const id of ["g","d"]) {
+  const cv = $(id);
+  const tourne = (dx, dy) => { az += dx; el = Math.max(.05, Math.min(1.55, el+dy)); redessine = true; };
+  cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); prise = [e.clientX, e.clientY]; };
+  cv.onpointermove = e => { if (!prise) return; tourne((e.clientX-prise[0])*.008, (e.clientY-prise[1])*.008); prise = [e.clientX, e.clientY]; };
+  cv.onpointerup = cv.onpointercancel = () => prise = null;
+  cv.onkeydown = e => { const m = {ArrowLeft:[-.1,0], ArrowRight:[.1,0], ArrowUp:[0,.1], ArrowDown:[0,-.1]}[e.key]; if (m) { e.preventDefault(); tourne(...m); } };
+  new ResizeObserver(() => redessine = true).observe(cv);
+}
+let avant = 0;
 function image(now) {
-  if (joue) regle("t", (P.t + Math.min(.1, (now - avant) / 1000)) % 12);
-  avant = now;
-  if (sale) { construire(); sale = false; aDessiner = true; }
-  if (aDessiner) { dessiner(); aDessiner = false; }
+  const dt = Math.min(.05, (now-avant)/1000); avant = now;
+  if (joue) { t += dt; sale = true; }
+  if (morph) { s = Math.max(0, Math.min(1, s + morph*dt/3)); sale = true;
+    if (s === 0 || s === 1) { morph = 0; $("morph").textContent = "▶ Transformer"; } }
+  $("s").value = s; $("os").textContent = s.toFixed(2);
+  if (sale) { construire(); sale = false; redessine = true; }
+  if (redessine) { dessiner("g", scenes[0]); dessiner("d", scenes[1]); redessine = false; }
   requestAnimationFrame(image);
 }
-requestAnimationFrame(image);
+choisir(); requestAnimationFrame(image);
 })();
 </script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
